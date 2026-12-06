@@ -1,0 +1,141 @@
+{
+  "entities": {
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Owner greeting, language, companion safety, suggestion schedule, and TTS voice preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID" },
+        "preferredName": { "type": "string", "description": "Owner display name, e.g. Shiva sir" },
+        "languageCode": { "type": "string", "enum": ["en", "te", "hi"], "description": "Active language code" },
+        "greetingEnabled": { "type": "boolean" },
+        "friendlyModeEnabled": { "type": "boolean" },
+        "backgroundShortcutEnabled": { "type": "boolean" },
+        "lockScreenCompanionEnabled": { "type": "boolean" },
+        "lockScreenHidePrivate": { "type": "boolean" },
+        "requireBiometricForSensitive": { "type": "boolean" },
+        "suggestionsEnabled": { "type": "boolean" },
+        "suggestionFrequency": { "type": "string", "enum": ["LOW", "BALANCED", "FREQUENT"] },
+        "quietHoursEnabled": { "type": "boolean" },
+        "quietStartHour": { "type": "integer" },
+        "quietEndHour": { "type": "integer" },
+        "dndRespectEnabled": { "type": "boolean" },
+        "weatherCity": { "type": "string" },
+        "ttsVoiceName": { "type": "string" },
+        "ttsSpeed": { "type": "number" },
+        "ttsPitch": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId",
+        "preferredName",
+        "languageCode",
+        "greetingEnabled",
+        "friendlyModeEnabled",
+        "backgroundShortcutEnabled",
+        "lockScreenCompanionEnabled",
+        "lockScreenHidePrivate",
+        "requireBiometricForSensitive",
+        "suggestionsEnabled",
+        "suggestionFrequency",
+        "quietHoursEnabled",
+        "quietStartHour",
+        "quietEndHour",
+        "dndRespectEnabled",
+        "weatherCity",
+        "ttsVoiceName",
+        "ttsSpeed",
+        "ttsPitch",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Multilingual conversation history entry between owner and JARVIS.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "text": { "type": "string" },
+        "languageCode": { "type": "string", "enum": ["en", "te", "hi"] },
+        "sessionTag": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "text", "languageCode", "sessionTag", "createdAt", "updatedAt"]
+    },
+    "SavedContact": {
+      "title": "SavedContact",
+      "description": "Consent-based remembered person name and user-approved notes (no audio or voiceprints).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "approvedNote": { "type": "string" },
+        "consentGranted": { "type": "boolean" },
+        "preferredLanguage": { "type": "string", "enum": ["en", "te", "hi"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "approvedNote", "consentGranted", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "SmartSuggestion": {
+      "title": "SmartSuggestion",
+      "description": "Optional proactive reminder, study tip, task reminder, or weather recommendation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["REMINDER", "STUDY", "TASK", "WEATHER", "TIP"] },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "contextTag": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "dismissed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "title", "body", "contextTag", "completed", "dismissed", "createdAt", "updatedAt"]
+    },
+    "VoiceProfile": {
+      "title": "VoiceProfile",
+      "description": "Metadata for user-authorized Voice Studio audio clips stored privately on device.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "languageCode": { "type": "string", "enum": ["en", "te", "hi"] },
+        "sourceType": { "type": "string", "enum": ["UPLOADED", "RECORDED"] },
+        "consentConfirmed": { "type": "boolean" },
+        "localFileName": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "languageCode", "sourceType", "consentConfirmed", "localFileName", "durationMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User preferences document for greeting, language, privacy, notifications, and TTS."
+    },
+    "/users/{userId}/chats/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Persistent user chat history with JARVIS."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/SavedContact" },
+      "description": "Consent-based people & introductions memory."
+    },
+    "/users/{userId}/suggestions/{suggestionId}": {
+      "schema": { "$ref": "#/entities/SmartSuggestion" },
+      "description": "User smart suggestions and task/study reminders."
+    },
+    "/users/{userId}/voiceProfiles/{voiceId}": {
+      "schema": { "$ref": "#/entities/VoiceProfile" },
+      "description": "User-authorized Voice Studio clip metadata."
+    }
+  }
+}

@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">JARVIS AI</string>
+    <string name="app_subtitle">Version 3.0 • Personal Companion</string>
+    <string name="default_owner_name">Shiva sir</string>
+    <string name="default_greeting">Hello Shiva sir. How can I help you?</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="auth_tagline">Respectful, intelligent voice &amp; chat companion in English, తెలుగు, and हिन्दी</string>
+    <string name="privacy_promise">Mic activates only on tap • No secret recording • Biometric lock for private actions</string>
+    <string name="service_notification_title">JARVIS Companion Active</string>
+    <string name="service_notification_text">Ready when you tap to interact. Private chats stay hidden on lock screen.</string>
+    <string name="action_stop_assistant">Stop Assistant</string>
+    <string name="action_open_jarvis">Open JARVIS</string>
+</resources>

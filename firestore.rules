@@ -1,0 +1,209 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['en', 'te', 'hi'];
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.userId == userId &&
+             data.preferredName is string && data.preferredName.size() >= 1 && data.preferredName.size() <= 50 &&
+             isValidLanguage(data.languageCode) &&
+             data.greetingEnabled is bool &&
+             data.friendlyModeEnabled is bool &&
+             data.backgroundShortcutEnabled is bool &&
+             data.lockScreenCompanionEnabled is bool &&
+             data.lockScreenHidePrivate is bool &&
+             data.requireBiometricForSensitive is bool &&
+             data.suggestionsEnabled is bool &&
+             data.suggestionFrequency is string && data.suggestionFrequency in ['LOW', 'BALANCED', 'FREQUENT'] &&
+             data.quietHoursEnabled is bool &&
+             data.quietStartHour is int && data.quietStartHour >= 0 && data.quietStartHour <= 23 &&
+             data.quietEndHour is int && data.quietEndHour >= 0 && data.quietEndHour <= 23 &&
+             data.dndRespectEnabled is bool &&
+             data.weatherCity is string && data.weatherCity.size() <= 80 &&
+             data.ttsVoiceName is string && data.ttsVoiceName.size() <= 120 &&
+             data.ttsSpeed is number && data.ttsSpeed >= 0.5 && data.ttsSpeed <= 2.0 &&
+             data.ttsPitch is number && data.ttsPitch >= 0.5 && data.ttsPitch <= 2.0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId == userId &&
+             data.role is string && data.role in ['user', 'model'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+             isValidLanguage(data.languageCode) &&
+             data.sessionTag is string && data.sessionTag.size() <= 60 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedContact(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.approvedNote is string && data.approvedNote.size() <= 300 &&
+             data.consentGranted is bool && data.consentGranted == true &&
+             isValidLanguage(data.preferredLanguage) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSmartSuggestion(data, userId) {
+      return data.userId == userId &&
+             data.category is string && data.category in ['REMINDER', 'STUDY', 'TASK', 'WEATHER', 'TIP'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 500 &&
+             data.contextTag is string && data.contextTag.size() <= 80 &&
+             data.completed is bool &&
+             data.dismissed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVoiceProfile(data, userId) {
+      return data.userId == userId &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             isValidLanguage(data.languageCode) &&
+             data.sourceType is string && data.sourceType in ['UPLOADED', 'RECORDED'] &&
+             data.consentConfirmed is bool && data.consentConfirmed == true &&
+             data.localFileName is string && data.localFileName.size() >= 1 && data.localFileName.size() <= 160 &&
+             data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 600000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow get: if isOwner(userId) && isValidId(prefId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(prefId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'preferredName', 'languageCode', 'greetingEnabled',
+                         'friendlyModeEnabled', 'backgroundShortcutEnabled',
+                         'lockScreenCompanionEnabled', 'lockScreenHidePrivate',
+                         'requireBiometricForSensitive', 'suggestionsEnabled',
+                         'suggestionFrequency', 'quietHoursEnabled', 'quietStartHour',
+                         'quietEndHour', 'dndRespectEnabled', 'weatherCity',
+                         'ttsVoiceName', 'ttsSpeed', 'ttsPitch', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'preferredName', 'languageCode', 'greetingEnabled',
+                         'friendlyModeEnabled', 'backgroundShortcutEnabled',
+                         'lockScreenCompanionEnabled', 'lockScreenHidePrivate',
+                         'requireBiometricForSensitive', 'suggestionsEnabled',
+                         'suggestionFrequency', 'quietHoursEnabled', 'quietStartHour',
+                         'quietEndHour', 'dndRespectEnabled', 'weatherCity',
+                         'ttsVoiceName', 'ttsSpeed', 'ttsPitch', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPreferences(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(prefId) &&
+                       isValidPreferences(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'preferredName', 'languageCode', 'greetingEnabled',
+                         'friendlyModeEnabled', 'backgroundShortcutEnabled',
+                         'lockScreenCompanionEnabled', 'lockScreenHidePrivate',
+                         'requireBiometricForSensitive', 'suggestionsEnabled',
+                         'suggestionFrequency', 'quietHoursEnabled', 'quietStartHour',
+                         'quietEndHour', 'dndRespectEnabled', 'weatherCity',
+                         'ttsVoiceName', 'ttsSpeed', 'ttsPitch', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(prefId);
+    }
+
+    match /users/{userId}/chats/{messageId} {
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(messageId) &&
+                       incoming().keys().hasAll(['userId', 'role', 'text', 'languageCode', 'sessionTag', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'role', 'text', 'languageCode', 'sessionTag', 'createdAt', 'updatedAt']) &&
+                       isValidChatMessage(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(messageId) &&
+                       isValidChatMessage(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['text', 'sessionTag', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+
+    match /users/{userId}/contacts/{contactId} {
+      allow get: if isOwner(userId) && isValidId(contactId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(contactId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'approvedNote', 'consentGranted', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'approvedNote', 'consentGranted', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       isValidSavedContact(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(contactId) &&
+                       isValidSavedContact(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'approvedNote', 'preferredLanguage', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(contactId);
+    }
+
+    match /users/{userId}/suggestions/{suggestionId} {
+      allow get: if isOwner(userId) && isValidId(suggestionId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(suggestionId) &&
+                       incoming().keys().hasAll(['userId', 'category', 'title', 'body', 'contextTag', 'completed', 'dismissed', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'category', 'title', 'body', 'contextTag', 'completed', 'dismissed', 'createdAt', 'updatedAt']) &&
+                       isValidSmartSuggestion(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(suggestionId) &&
+                       isValidSmartSuggestion(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'completed', 'dismissed', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(suggestionId);
+    }
+
+    match /users/{userId}/voiceProfiles/{voiceId} {
+      allow get: if isOwner(userId) && isValidId(voiceId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(voiceId) &&
+                       incoming().keys().hasAll(['userId', 'label', 'languageCode', 'sourceType', 'consentConfirmed', 'localFileName', 'durationMs', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'label', 'languageCode', 'sourceType', 'consentConfirmed', 'localFileName', 'durationMs', 'createdAt', 'updatedAt']) &&
+                       isValidVoiceProfile(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(voiceId) &&
+                       isValidVoiceProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['label', 'languageCode', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(voiceId);
+    }
+  }
+}

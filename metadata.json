@@ -1,0 +1,6 @@
+{
+  "name": "JARVIS AI",
+  "description": "JARVIS AI Version 3.0 — Personal companion and smart voice assistant with Gemini AI, English/Telugu/Hindi support, Voice Studio, Lock Screen Companion, and electric blue HUD design.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
